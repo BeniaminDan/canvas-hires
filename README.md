@@ -6,15 +6,16 @@ Export any web canvas far beyond screen resolution.
 
 [Documentation](https://beniamindan.github.io/canvas-hires/) · [Live examples](https://beniamindan.github.io/canvas-hires/examples) · [API](https://beniamindan.github.io/canvas-hires/api)
 
-![A three.js scene: the screen zoomed in on the left, the export on the right](docs/public/compare.png)
+![The same frame of a flow field: a screenshot enlarged 6 times on the left, a 6× export on the right](docs/public/readme.png)
 
 </div>
 
-A screenshot of a canvas has the canvas's pixels and no more. canvas-hires draws the frame again at any size, tile by tile, from the app's own drawing calls. Lines stay thin, text stays crisp, and a 480 × 320 three.js scene comes out at 19,200 × 12,800.
+A screenshot of a canvas has the canvas's pixels and no more. canvas-hires draws the frame again at any size, tile by tile, from the app's own drawing calls. Lines stay thin, text stays crisp, shaders gain detail, and a 480 × 300 three.js scene comes out at 7,680 × 4,800 with `scale: 16`.
 
-- **Any canvas.** Canvas 2D, WebGL, WebGL 2, three.js, shader art. No knowledge of the engine needed.
+- **Any canvas.** Canvas 2D, OffscreenCanvas, WebGL, WebGL 2, three.js, shader art. Helper canvases drawn into the main one are enlarged too. No knowledge of the engine needed.
 - **Any size.** The picture is streamed to PNG in bands, so it never has to fit in memory or in one GPU buffer.
-- **Frozen time.** The same instant is drawn for every tile. Step time exactly for video frames.
+- **Frozen time.** The same instant is drawn for every tile, and timers wait. Step time exactly for video frames.
+- **Calm page.** While it works, the canvas on the page shows a still picture, so nothing flickers.
 - **No UI, no dependencies.** A small API to build your own export button around.
 
 ## Install
