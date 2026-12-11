@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lanterns · canvas-hires</title>
+    <link rel="stylesheet" href="examples.css" />
+    <canvas></canvas>
+    <script type="module">
+        import { install } from "../src/index.js";
+        import { exportPanel } from "./export-panel.js";
+
+        const hires = install();
+        window.hires = hires;
+
+        // Built from layers, as many apps are: a sky painted once on its own canvas,
+        // a glow layer drawn every frame, and both stacked onto the one on the page.
+        const canvas = document.querySelector("canvas");
+        const ctx = canvas.getContext("2d");
+        const sky = new OffscreenCanvas(1, 1);
+        const glow = document.createElement("canvas");
+        let width = 0;
+        let height = 0;
+
+        const random = (seed) => {
+            const x = Math.sin(seed * 9301.17) * 49297.23;
+            return x - Math.floor(x);
+        };
+
+        function paintSky() {
+            const c = sky.getContext("2d");
+            c.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+            const night = c.createLinearGradient(0, 0, 0, height);
+            night.addColorStop(0, "#0b1026");
+            night.addColorStop(0.7, "#2b2350");
+            night.addColorStop(1, "#4a2c4f");
+            c.fillStyle = night;
+            c.fillRect(0, 0, width, height);
+            c.fillStyle = "#fff";
+            for (let i = 0; i < 500; i++) {
+                c.globalAlpha = 0.3 + random(i) * 0.7;
+                c.beginPath();
+                c.arc(
+                    random(i + 0.1) * width,
+                    random(i + 0.2) * height * 0.75,
+                    random(i + 0.3) * 0.9 + 0.2,
+                    0,
+                    Math.PI * 2,
+                );
+                c.fill();
+            }
+            c.globalAlpha = 1;
+            for (const [base, shade] of [
+                [0.72, "#1c1631"],
+                [0.82, "#120e22"],
+            ]) {
+                c.fillStyle = shade;
+                c.beginPath();
+                c.moveTo(0, height);
+                for (let x = 0; x <= width; x += 8) {
+                    c.lineTo(x, height * base + Math.sin(x / 90 + base * 10) * 18 + Math.sin(x / 31) * 6);
+                }
+                c.lineTo(width, height);
+                c.fill();
+            }
+        }
+
+        function fit() {
+            width = canvas.clientWidth;
+            height = canvas.clientHeight;
+            for (const c of [canvas, sky, glow]) {
+                c.width = Math.round(width * devicePixelRatio);
+                c.height = Math.round(height * devicePixelRatio);
+            }
+            paintSky();
+        }
+
+        function drawGlow(t) {
+            const c = glow.getContext("2d");
+            c.setTransform(1, 0, 0, 1, 0, 0);
+            c.clearRect(0, 0, glow.width, glow.height);
+            c.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+            for (let i = 0; i < 40; i++) {
+                const rise = (random(i + 5) * height + t * (10 + random(i) * 14)) % (height * 1.1);
+                const x = random(i + 7) * width + Math.sin(t / 2 + i) * 12;
+                const y = height * 1.02 - rise;
+                const size = 5 + random(i + 9) * 9;
+                c.save();
+                c.translate(x, y);
+                c.rotate(Math.sin(t + i) * 0.08);
+                c.shadowColor = "rgba(255, 170, 70, 0.9)";
+                c.shadowBlur = size * 2.5;
+                c.fillStyle = "#ffb347";
+                c.beginPath();
+                c.roundRect(-size * 0.6, -size, size * 1.2, size * 1.7, size * 0.35);
+                c.fill();
+                c.shadowBlur = 0;
+                c.fillStyle = "#fff3c4";
+                c.beginPath();
+                c.ellipse(0, size * 0.25, size * 0.25, size * 0.35, 0, 0, Math.PI * 2);
+                c.fill();
+                c.restore();
+            }
+        }
+
+        function frame(time) {
+            requestAnimationFrame(frame);
+            drawGlow(time / 1000);
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.drawImage(sky, 0, 0);
+            ctx.drawImage(glow, 0, 0);
+            ctx.fillStyle = "rgba(255, 243, 196, 0.9)";
+            ctx.font = `600 ${Math.round(14 * devicePixelRatio)}px system-ui, sans-serif`;
+            ctx.fillText("Two layers, one canvas", 20 * devicePixelRatio, 34 * devicePixelRatio);
+        }
+
+        addEventListener("resize", fit);
+        fit();
+        requestAnimationFrame(frame);
+        exportPanel(hires);
+    </script>
+</html>

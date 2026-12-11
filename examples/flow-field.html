@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Flow field · canvas-hires</title>
+    <link rel="stylesheet" href="examples.css" />
+    <canvas></canvas>
+    <script type="module">
+        import { install } from "../src/index.js";
+        import { exportPanel } from "./export-panel.js";
+
+        const hires = install();
+        window.hires = hires;
+
+        // Thousands of hairline strokes following a slowly turning field.
+        // At screen size they blur into texture; enlarged, every line is still there.
+        const canvas = document.querySelector("canvas");
+        const ctx = canvas.getContext("2d");
+        const palette = ["#f4d35e", "#ee964b", "#f95738", "#0d3b66", "#faf0ca"];
+        let width = 0;
+        let height = 0;
+
+        function hash(x, y) {
+            const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+            return h - Math.floor(h);
+        }
+
+        // Smooth value noise, 0..1.
+        function noise(x, y) {
+            const ix = Math.floor(x);
+            const iy = Math.floor(y);
+            const fx = x - ix;
+            const fy = y - iy;
+            const ux = fx * fx * (3 - 2 * fx);
+            const uy = fy * fy * (3 - 2 * fy);
+            const a = hash(ix, iy);
+            const b = hash(ix + 1, iy);
+            const c = hash(ix, iy + 1);
+            const d = hash(ix + 1, iy + 1);
+            return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+        }
+
+        function fit() {
+            width = canvas.clientWidth;
+            height = canvas.clientHeight;
+            canvas.width = Math.round(width * devicePixelRatio);
+            canvas.height = Math.round(height * devicePixelRatio);
+        }
+
+        function frame(time) {
+            requestAnimationFrame(frame);
+            const drift = time / 9000;
+            const unit = Math.min(width, height);
+            ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+            ctx.fillStyle = "#101418";
+            ctx.fillRect(0, 0, width, height);
+            ctx.lineWidth = 0.6;
+            ctx.lineCap = "round";
+
+            for (let colour = 0; colour < palette.length; colour++) {
+                ctx.strokeStyle = palette[colour];
+                ctx.globalAlpha = colour === 3 ? 0.9 : 0.55;
+                ctx.beginPath();
+                for (let i = colour; i < 1400; i += palette.length) {
+                    let x = hash(i, 1) * width;
+                    let y = hash(i, 2) * height;
+                    ctx.moveTo(x, y);
+                    for (let step = 0; step < 70; step++) {
+                        const angle = noise((x / unit) * 2.2, (y / unit) * 2.2 + drift) * Math.PI * 4;
+                        x += Math.cos(angle) * unit * 0.006;
+                        y += Math.sin(angle) * unit * 0.006;
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        addEventListener("resize", fit);
+        fit();
+        requestAnimationFrame(frame);
+        exportPanel(hires);
+    </script>
+</html>
