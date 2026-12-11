@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Canvas 2D</title>
+    <link rel="stylesheet" href="examples.css" />
+    <canvas></canvas>
+    <script type="module">
+        import { install } from "../src/index.js";
+        import { exportPanel } from "./export-panel.js";
+
+        const hires = install();
+        window.hires = hires;
+
+        const canvas = document.querySelector("canvas");
+        const ctx = canvas.getContext("2d");
+        let width = 0;
+        let height = 0;
+
+        function fit() {
+            width = canvas.clientWidth;
+            height = canvas.clientHeight;
+            canvas.width = width * devicePixelRatio;
+            canvas.height = height * devicePixelRatio;
+        }
+
+        function frame(time) {
+            requestAnimationFrame(frame);
+            const t = time / 1000;
+            const cx = width / 2;
+            const cy = height / 2;
+            const r = Math.min(width, height) * 0.34;
+            ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+
+            const sky = ctx.createLinearGradient(0, 0, width, height);
+            sky.addColorStop(0, "#203a43");
+            sky.addColorStop(1, "#2c5364");
+            ctx.fillStyle = sky;
+            ctx.fillRect(0, 0, width, height);
+
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.7)";
+            ctx.lineWidth = 0.5;
+            ctx.beginPath();
+            for (let i = 0; i < 240; i++) {
+                const a = i * 0.31 + t * 0.3;
+                ctx.moveTo(cx, cy);
+                ctx.lineTo(cx + Math.cos(a) * r * 0.7, cy + Math.sin(a) * r * 0.7);
+            }
+            ctx.stroke();
+
+            ctx.save();
+            ctx.shadowColor = "rgba(0, 0, 0, 0.6)";
+            ctx.shadowBlur = 8;
+            ctx.shadowOffsetY = 3;
+            for (let i = 0; i < 12; i++) {
+                const a = t * 0.7 + (i * Math.PI) / 6;
+                ctx.fillStyle = `hsl(${i * 30} 80% 60%)`;
+                ctx.beginPath();
+                ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, r * 0.12, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+
+            ctx.translate(cx, cy);
+            ctx.rotate(Math.sin(t) * 0.2);
+            ctx.fillStyle = "#fff";
+            ctx.textAlign = "center";
+            ctx.font = `bold ${r * 0.22}px Georgia, serif`;
+            ctx.fillText("canvas-hires", 0, r * 0.08);
+        }
+
+        addEventListener("resize", fit);
+        fit();
+        requestAnimationFrame(frame);
+        exportPanel(hires);
+    </script>
+</html>
