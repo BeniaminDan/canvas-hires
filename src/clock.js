@@ -9,6 +9,7 @@
  * @property {() => void} resume
  * @property {(ms: number) => void} step Moves a paused clock forward and draws one frame.
  * @property {() => boolean} redraw Runs the waiting frame callbacks again at the current instant.
+ * @property {(ms?: number) => Promise<void>} sleep Waits in real time, even while paused.
  */
 
 /**
@@ -17,6 +18,7 @@
  */
 export function createClock(win) {
     const realFrame = win.requestAnimationFrame.bind(win);
+    const realTimeout = win.setTimeout.bind(win);
     const realNow = win.performance.now.bind(win.performance);
     const RealDate = win.Date;
     const epoch = RealDate.now() - realNow();
@@ -28,6 +30,7 @@ export function createClock(win) {
     let lastFrame = new Map();
     let nextId = 1;
     let looping = false;
+    let heldTimers = new Map();
 
     const now = () => (paused ? frozenAt : realNow() - offset);
 
@@ -64,6 +67,39 @@ export function createClock(win) {
     win.cancelAnimationFrame = (id) => callbacks.delete(id);
     win.performance.now = now;
 
+    // Timers that come due while time stands still wait until it moves again.
+    for (const name of ["setTimeout", "setInterval"]) {
+        const real = win[name].bind(win);
+        win[name] = (callback, delay, ...args) => {
+            if (typeof callback !== "function") return real(callback, delay, ...args);
+            const id = real(() => {
+                if (paused) heldTimers.set(id, () => callback(...args));
+                else callback(...args);
+            }, delay);
+            return id;
+        };
+    }
+
+    for (const name of ["clearTimeout", "clearInterval"]) {
+        const real = win[name].bind(win);
+        win[name] = (id) => {
+            heldTimers.delete(id);
+            real(id);
+        };
+    }
+
+    function releaseTimers() {
+        const held = heldTimers;
+        heldTimers = new Map();
+        for (const callback of held.values()) {
+            try {
+                callback();
+            } catch (error) {
+                win.reportError?.(error) ?? console.error(error);
+            }
+        }
+    }
+
     win.Date = class extends RealDate {
         constructor(...args) {
             if (args.length) super(...args);
@@ -89,11 +125,13 @@ export function createClock(win) {
             if (!paused) return;
             offset = realNow() - frozenAt;
             paused = false;
+            releaseTimers();
             loop();
         },
         step(ms) {
             if (!paused) throw new Error("Pause the clock before stepping it.");
             frozenAt += ms;
+            releaseTimers();
             runFrame(frozenAt);
         },
         redraw() {
@@ -104,6 +142,9 @@ export function createClock(win) {
             callbacks = due;
             runFrame(now());
             return true;
+        },
+        sleep(ms = 0) {
+            return new Promise((resolve) => realTimeout(resolve, ms));
         },
     };
 }
