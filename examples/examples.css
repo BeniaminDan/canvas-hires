@@ -51,3 +51,17 @@ canvas {
     opacity: 0.6;
     cursor: progress;
 }
+
+@media (max-width: 560px) {
+    .export {
+        right: 8px;
+        bottom: 8px;
+        gap: 6px;
+        padding: 4px 6px;
+        font-size: 12px;
+    }
+    .export select,
+    .export button {
+        padding: 2px 6px;
+    }
+}
