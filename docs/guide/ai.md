@@ -1,4 +1,4 @@
-# For AI assistants
+# Using it with AI tools
 
 The documentation is published in plain text for language models:
 
@@ -30,7 +30,7 @@ for await (const frame of hires.frames(canvas?, { fps: 60, frames: 120, ...captu
     frame.index; frame.time; frame.blob;
 }
 
-hires.clock.pause(); hires.clock.step(16.67); hires.clock.resume(); hires.clock.now();
+hires.clock.pause(); hires.clock.step(16.67); hires.clock.resume(); hires.clock.now(); hires.clock.redraw();
 hires.findCanvas(); // biggest canvas with a context
 ```
 

@@ -7,6 +7,7 @@ export default defineConfig({
     base: "/canvas-hires/",
     cleanUrls: true,
     lastUpdated: true,
+    appearance: false,
     head: [
         ["link", { rel: "icon", href: "/canvas-hires/favicon.svg" }],
         ["meta", { property: "og:image", content: "https://beniamindan.github.io/canvas-hires/card.png" }],
@@ -28,7 +29,7 @@ export default defineConfig({
                     { text: "How it works", link: "/guide/how-it-works" },
                     { text: "Recipes", link: "/guide/recipes" },
                     { text: "Limits", link: "/guide/limits" },
-                    { text: "For AI assistants", link: "/guide/ai" },
+                    { text: "Using it with AI tools", link: "/guide/ai" },
                 ],
             },
             {
@@ -42,6 +43,5 @@ export default defineConfig({
         socialLinks: [{ icon: "github", link: "https://github.com/BeniaminDan/canvas-hires" }],
         search: { provider: "local" },
         editLink: { pattern: "https://github.com/BeniaminDan/canvas-hires/edit/main/docs/:path" },
-        footer: { message: "Released under the MIT License." },
     },
 });

@@ -47,14 +47,17 @@ Each frame is a capture result plus `index` and `time` (milliseconds since the f
 
 ## `hires.clock`
 
-| Member     |                                                                                            |
-| ---------- | ------------------------------------------------------------------------------------------ |
-| `now()`    | The page's current time in milliseconds, as `performance.now()` returns it.                |
-| `paused`   | Whether time is standing still.                                                            |
-| `pause()`  | Stops time. Frame callbacks stop running.                                                  |
-| `resume()` | Starts time again from where it stopped.                                                   |
-| `step(ms)` | Moves a paused clock forward and runs one frame.                                           |
-| `redraw()` | Runs the frame callbacks again at the current instant. Returns `false` if there were none. |
+| Member      |                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------ |
+| `now()`     | The page's current time in milliseconds, as `performance.now()` returns it.                |
+| `paused`    | Whether time is standing still.                                                            |
+| `pause()`   | Stops time. Frame callbacks stop running.                                                  |
+| `resume()`  | Starts time again from where it stopped.                                                   |
+| `step(ms)`  | Moves a paused clock forward and runs one frame.                                           |
+| `redraw()`  | Runs the frame callbacks again at the current instant. Returns `false` if there were none. |
+| `sleep(ms)` | Waits in real time, even while the clock is paused.                                        |
+
+While the clock is paused, `setTimeout` and `setInterval` callbacks that come due wait until it resumes or steps.
 
 ## `hires.findCanvas()`
 

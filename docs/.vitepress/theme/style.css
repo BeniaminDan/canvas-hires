@@ -1,28 +1,61 @@
+@font-face {
+    font-family: "Sora";
+    src: url("/canvas-hires/fonts/Sora-Variable.woff2") format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+}
+
 :root {
-    --vp-c-brand-1: #e2602b;
-    --vp-c-brand-2: #f0703a;
-    --vp-c-brand-3: #e2602b;
-    --vp-c-brand-soft: rgba(255, 122, 69, 0.14);
-    --vp-home-hero-name-color: #e2602b;
+    --ink: #0a0a0a;
+    --vp-font-family-base: "Sora", system-ui, sans-serif;
+    --vp-c-brand-1: #0a0a0a;
+    --vp-c-brand-2: #333;
+    --vp-c-brand-3: #0a0a0a;
+    --vp-c-brand-soft: rgba(10, 10, 10, 0.08);
+    --vp-button-brand-bg: #0a0a0a;
+    --vp-button-brand-hover-bg: #333;
+    --vp-c-text-2: #52525b;
 }
 
-.dark {
-    --vp-c-brand-1: #ff8a5c;
-    --vp-c-brand-2: #ff9b73;
-    --vp-c-brand-3: #e2602b;
+/* The portfolio's dotted paper, behind every page. */
+.VPContent {
+    background-image: radial-gradient(rgb(163 163 163 / 0.55) 1px, transparent 1px);
+    background-size: 18px 18px;
 }
 
-.hero-demo {
-    width: 100%;
-    max-width: 520px;
-    aspect-ratio: 3 / 2;
-    border: 0;
-    border-radius: 16px;
-    background: #101820;
+.VPDoc .content-container,
+.VPDoc .aside-container {
+    position: relative;
 }
 
-.VPHero .image-container {
-    width: 100%;
-    height: auto;
-    transform: none;
+.VPDoc .container {
+    padding: 28px 36px;
+    border: 1px solid var(--ink);
+    border-radius: 22px;
+    background: #fff;
+}
+
+.vp-doc h1 {
+    letter-spacing: -0.03em;
+}
+
+.vp-doc h2 {
+    border-top: 0;
+    letter-spacing: -0.02em;
+}
+
+.vp-doc a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.vp-doc :not(pre) > code {
+    color: var(--ink);
+}
+
+@media (max-width: 960px) {
+    .VPDoc .container {
+        padding: 20px;
+    }
 }
