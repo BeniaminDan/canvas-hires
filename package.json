@@ -1,0 +1,63 @@
+{
+    "name": "canvas-hires",
+    "version": "0.1.0",
+    "description": "Export any web canvas far beyond screen resolution. Canvas 2D, WebGL, three.js and shader art, redrawn at full size, tile by tile.",
+    "keywords": [
+        "canvas",
+        "webgl",
+        "export",
+        "screenshot",
+        "high-resolution",
+        "png",
+        "three.js",
+        "render",
+        "poster",
+        "print"
+    ],
+    "license": "MIT",
+    "author": "Beniamin Dan",
+    "homepage": "https://beniamindan.github.io/canvas-hires/",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/BeniaminDan/canvas-hires.git"
+    },
+    "bugs": "https://github.com/BeniaminDan/canvas-hires/issues",
+    "type": "module",
+    "sideEffects": [
+        "./src/auto.js"
+    ],
+    "exports": {
+        ".": {
+            "types": "./types/index.d.ts",
+            "default": "./src/index.js"
+        },
+        "./auto": {
+            "types": "./types/auto.d.ts",
+            "default": "./src/auto.js"
+        }
+    },
+    "types": "./types/index.d.ts",
+    "files": [
+        "src",
+        "types"
+    ],
+    "scripts": {
+        "start": "node scripts/serve.js",
+        "test": "node --test \"test/unit/*.test.js\"",
+        "test:browser": "node --test --test-concurrency=1 \"test/browser/*.test.js\"",
+        "types": "tsc -p tsconfig.json",
+        "docs:dev": "node scripts/copy-to-docs.js && vitepress dev docs",
+        "docs:build": "node scripts/copy-to-docs.js && vitepress build docs",
+        "prepack": "npm run types",
+        "format": "prettier --write .",
+        "lint": "prettier --check ."
+    },
+    "devDependencies": {
+        "playwright": "^1.63.0",
+        "prettier": "^3.10.2",
+        "three": "^0.187.0",
+        "typescript": "^5.9.3",
+        "vitepress": "^1.6.4",
+        "vitepress-plugin-llms": "^1.15.0"
+    }
+}

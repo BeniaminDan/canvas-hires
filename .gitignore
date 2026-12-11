@@ -1,0 +1,7 @@
+node_modules/
+types/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+docs/public/src/
+docs/public/demo/
+docs/public/node_modules/
