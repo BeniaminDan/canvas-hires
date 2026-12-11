@@ -1,0 +1,43 @@
+import { defineConfig } from "vitepress";
+import llms from "vitepress-plugin-llms";
+
+export default defineConfig({
+    title: "canvas-hires",
+    description: "Export any web canvas far beyond screen resolution.",
+    base: "/canvas-hires/",
+    cleanUrls: true,
+    lastUpdated: true,
+    head: [["link", { rel: "icon", href: "/canvas-hires/favicon.svg" }]],
+    vite: { plugins: [llms()] },
+    themeConfig: {
+        logo: "/favicon.svg",
+        nav: [
+            { text: "Guide", link: "/guide/getting-started" },
+            { text: "API", link: "/api" },
+            { text: "Examples", link: "/examples" },
+        ],
+        sidebar: [
+            {
+                text: "Guide",
+                items: [
+                    { text: "Getting started", link: "/guide/getting-started" },
+                    { text: "How it works", link: "/guide/how-it-works" },
+                    { text: "Recipes", link: "/guide/recipes" },
+                    { text: "Limits", link: "/guide/limits" },
+                    { text: "For AI assistants", link: "/guide/ai" },
+                ],
+            },
+            {
+                text: "Reference",
+                items: [
+                    { text: "API", link: "/api" },
+                    { text: "Examples", link: "/examples" },
+                ],
+            },
+        ],
+        socialLinks: [{ icon: "github", link: "https://github.com/BeniaminDan/canvas-hires" }],
+        search: { provider: "local" },
+        editLink: { pattern: "https://github.com/BeniaminDan/canvas-hires/edit/main/docs/:path" },
+        footer: { message: "Released under the MIT License." },
+    },
+});
