@@ -1,0 +1,158 @@
+<!doctype html>
+<html>
+    <head>
+        <style>
+            @font-face {
+                font-family: P;
+                src: url(../docs/public/fonts/ibm-plex-sans-latin-400-normal.woff2);
+                font-weight: 400;
+            }
+            @font-face {
+                font-family: P;
+                src: url(../docs/public/fonts/ibm-plex-sans-latin-600-normal.woff2);
+                font-weight: 600;
+            }
+            @font-face {
+                font-family: M;
+                src: url(../docs/public/fonts/ibm-plex-mono-latin-400-normal.woff2);
+                font-weight: 400;
+            }
+            @font-face {
+                font-family: M;
+                src: url(../docs/public/fonts/ibm-plex-mono-latin-500-normal.woff2);
+                font-weight: 500;
+            }
+            body {
+                margin: 0;
+                width: 1600px;
+                height: 1000px;
+                background: #fff;
+                color: #111;
+                font-family: P;
+                position: relative;
+                overflow: hidden;
+            }
+            .top {
+                position: absolute;
+                left: 56px;
+                top: 48px;
+                right: 56px;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                font-family: M;
+                font-size: 22px;
+            }
+            .top b {
+                font-weight: 500;
+                display: flex;
+                align-items: center;
+                gap: 14px;
+            }
+            .top b i {
+                width: 20px;
+                height: 20px;
+                background: #e8430c;
+                display: block;
+            }
+            .top span {
+                color: #5c5c5c;
+                font-size: 18px;
+            }
+            .rule {
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 110px;
+                border-top: 2px solid #111;
+            }
+            h1 {
+                position: absolute;
+                left: 56px;
+                top: 136px;
+                margin: 0;
+                font-size: 58px;
+                line-height: 1.05;
+                font-weight: 600;
+                letter-spacing: -0.02em;
+                width: 1480px;
+            }
+            .img {
+                position: absolute;
+                left: 400px;
+                top: 250px;
+                width: 1200px;
+                height: 750px;
+            }
+            .img img {
+                display: block;
+                width: 1200px;
+                height: 750px;
+            }
+            .lab {
+                position: absolute;
+                top: 20px;
+                background: #fff;
+                font-family: M;
+                font-size: 20px;
+                padding: 6px 12px;
+            }
+            .spec {
+                position: absolute;
+                left: 56px;
+                top: 262px;
+                width: 300px;
+                font-size: 19px;
+            }
+            .spec div {
+                border-top: 1px solid #d6d6d6;
+                padding: 13px 0;
+            }
+            .spec div:first-child {
+                border-top: 2px solid #111;
+            }
+            .spec div:last-child {
+                border-bottom: 2px solid #111;
+            }
+            .spec small {
+                display: block;
+                font-family: M;
+                font-size: 14px;
+                color: #5c5c5c;
+                text-transform: uppercase;
+                margin-bottom: 4px;
+            }
+            .fig {
+                position: absolute;
+                left: 56px;
+                bottom: 48px;
+                width: 300px;
+                font-size: 17px;
+                line-height: 1.45;
+                color: #333;
+            }
+            .fig b {
+                font-weight: 600;
+                color: #111;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="top">
+            <b><i></i>canvas-hires</b><span>JavaScript library · MIT</span>
+        </div>
+        <div class="rule"></div>
+        <h1>Export a web canvas at many times its size.</h1>
+        <div class="spec">
+            <div><small>Draws</small>Canvas 2D, WebGL, WebGL 2</div>
+            <div><small>Engines</small>Any, three.js included</div>
+            <div><small>Output</small>Streamed PNG, any size</div>
+            <div><small>UI</small>None. Bring your own</div>
+        </div>
+        <div class="fig"><b>Fig. 1</b> The same frame. Left: a screenshot enlarged 6×. Right: exported at 6×.</div>
+        <div class="img">
+            <img src="../docs/public/readme.png" /><span class="lab" style="left: 20px">Screenshot × 6</span
+            ><span class="lab" style="left: 620px">canvas-hires × 6</span>
+        </div>
+    </body>
+</html>

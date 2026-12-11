@@ -1,7 +1,8 @@
 // Renders the before/after pictures for the docs from the examples:
-// a crop of the screen and the same crop of an export, the README's split picture
-// and the link preview card.
+// a crop of the screen and the same crop of an export, the README's split picture,
+// and the link preview card (scripts/card.html).
 import { mkdirSync, writeFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
 import { serve } from "./serve.js";
 
@@ -58,15 +59,10 @@ for (const [name, [fx, fy]] of Object.entries(examples)) {
             ctx.fillStyle = "#fff";
             ctx.fillRect((w * scale) / 2 - 1, 0, 2, h * scale);
 
-            const card = new OffscreenCanvas(1200, 750);
-            card.getContext("2d").drawImage(await createImageBitmap(full.blob), 0, 0, 1200, 750);
-            const cardBlob = await card.convertToBlob({ type: "image/png" });
-
             return {
                 screen: await bytes(await screenCrop.convertToBlob({ type: "image/png" })),
                 full: await bytes(await fullCrop.convertToBlob({ type: "image/webp", quality: 0.9 })),
                 split: await bytes(await split.convertToBlob({ type: "image/png" })),
-                card: await bytes(cardBlob),
             };
         },
         { scale: SCALE, fx, fy },
@@ -75,9 +71,13 @@ for (const [name, [fx, fy]] of Object.entries(examples)) {
     writeFileSync(`docs/public/compare/${name}-screen.png`, Buffer.from(files.screen));
     writeFileSync(`docs/public/compare/${name}-${SCALE}x.webp`, Buffer.from(files.full));
     if (name === "flow-field") writeFileSync("docs/public/readme.png", Buffer.from(files.split));
-    if (name === "columns") writeFileSync("docs/public/card.png", Buffer.from(files.card));
     await page.close();
 }
+
+const card = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
+await card.goto(pathToFileURL("scripts/card.html").href);
+await card.evaluate(() => document.fonts.ready);
+await card.screenshot({ path: "docs/public/card.png" });
 
 await browser.close();
 server.close();
