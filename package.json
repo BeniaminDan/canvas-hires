@@ -48,9 +48,9 @@
         "types": "tsc -p tsconfig.json",
         "docs:dev": "node scripts/copy-to-docs.js && vitepress dev docs",
         "docs:build": "node scripts/copy-to-docs.js && vitepress build docs",
-        "prepack": "npm run types",
         "format": "prettier --write .",
-        "lint": "prettier --check ."
+        "lint": "prettier --check .",
+        "prepare": "tsc -p tsconfig.json"
     },
     "devDependencies": {
         "playwright": "^1.63.0",
