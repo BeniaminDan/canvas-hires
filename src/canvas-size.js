@@ -1,6 +1,7 @@
 /**
  * While a canvas is captured, the app keeps seeing the size it set, but the
- * real drawing buffer is one tile of the big picture.
+ * real drawing buffer is something else: one tile of the big picture for the
+ * captured canvas, or a scaled-up copy for a layer drawn into it.
  */
 
 /** Canvas being captured -> its capture state. */
@@ -13,54 +14,64 @@ const KINDS = { "2d": "2d", webgl: "webgl", "experimental-webgl": "webgl", webgl
 
 /**
  * @param {Window & typeof globalThis} win
- * @param {(canvas: HTMLCanvasElement, capture: any) => void} onAppResize
+ * @param {(canvas: HTMLCanvasElement | OffscreenCanvas, state: any) => void} onAppResize
  */
 export function patchCanvasSize(win, onAppResize) {
-    const proto = win.HTMLCanvasElement.prototype;
-    const width = Object.getOwnPropertyDescriptor(proto, "width");
-    const height = Object.getOwnPropertyDescriptor(proto, "height");
+    const sizes = new Map();
 
-    for (const [name, real, key] of [
-        ["width", width, "width"],
-        ["height", height, "height"],
-    ]) {
-        Object.defineProperty(proto, name, {
-            configurable: true,
-            enumerable: true,
-            get() {
-                const capture = capturing.get(this);
-                return capture ? capture[key] : real.get.call(this);
-            },
-            set(value) {
-                const capture = capturing.get(this);
-                if (!capture) return real.set.call(this, value);
-                capture[key] = Math.max(0, Math.floor(Number(value)) || 0);
-                onAppResize(this, capture);
-            },
-        });
+    for (const Canvas of [win.HTMLCanvasElement, win.OffscreenCanvas]) {
+        if (!Canvas) continue;
+        const proto = Canvas.prototype;
+        const width = Object.getOwnPropertyDescriptor(proto, "width");
+        const height = Object.getOwnPropertyDescriptor(proto, "height");
+        sizes.set(proto, { width, height });
+
+        for (const [name, real] of [
+            ["width", width],
+            ["height", height],
+        ]) {
+            Object.defineProperty(proto, name, {
+                configurable: true,
+                enumerable: true,
+                get() {
+                    const state = capturing.get(this);
+                    return state ? state[name] : real.get.call(this);
+                },
+                set(value) {
+                    const state = capturing.get(this);
+                    if (!state) return real.set.call(this, value);
+                    state[name] = Math.max(0, Math.floor(Number(value)) || 0);
+                    onAppResize(this, state);
+                },
+            });
+        }
+
+        const getContext = proto.getContext;
+        proto.getContext = function (type, ...rest) {
+            const context = getContext.call(this, type, ...rest);
+            if (context && KINDS[type] && !contexts.has(this)) contexts.set(this, { kind: KINDS[type], context });
+            return context;
+        };
     }
 
-    const getContext = proto.getContext;
-    proto.getContext = function (type, ...rest) {
-        const context = getContext.call(this, type, ...rest);
-        if (context && KINDS[type] && !contexts.has(this)) contexts.set(this, { kind: KINDS[type], context });
-        return context;
-    };
+    const sizeOf = (canvas) => sizes.get(Object.getPrototypeOf(canvas)) ?? sizes.get(win.HTMLCanvasElement.prototype);
 
     return {
         /** Sets the real buffer size, which also clears it, as any resize does. */
-        setRealSize(canvas, w, h) {
-            width.set.call(canvas, w);
-            height.set.call(canvas, h);
+        setRealSize(canvas, width, height) {
+            const real = sizeOf(canvas);
+            real.width.set.call(canvas, width);
+            real.height.set.call(canvas, height);
         },
         realSize(canvas) {
-            return [width.get.call(canvas), height.get.call(canvas)];
+            const real = sizeOf(canvas);
+            return [real.width.get.call(canvas), real.height.get.call(canvas)];
         },
         /** Finds the context of a canvas made before install(). */
         contextOf(canvas) {
             if (!contexts.has(canvas)) {
                 for (const type of ["2d", "webgl2", "webgl"]) {
-                    if (proto.getContext.call(canvas, type)) break;
+                    if (canvas.getContext(type)) break;
                 }
             }
             return contexts.get(canvas);
