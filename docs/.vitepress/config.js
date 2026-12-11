@@ -13,6 +13,7 @@ export default defineConfig({
         ["meta", { property: "og:image", content: "https://beniamindan.github.io/canvas-hires/card.png" }],
         ["meta", { name: "twitter:card", content: "summary_large_image" }],
     ],
+    markdown: { theme: "github-dark" },
     vite: { plugins: [llms()] },
     themeConfig: {
         logo: "/favicon.svg",

@@ -81,7 +81,7 @@ async function exportFrame() {
             <Compare
                 :screen="result.screen"
                 :full="result.full"
-                :labels="[`Screen, enlarged ${result.scale}×`, `Exported at ${result.scale}×`]"
+                :labels="[`Screenshot × ${result.scale}`, `canvas-hires × ${result.scale}`]"
             />
             <p v-for="warning in result.warnings" :key="warning" class="warning">{{ warning }}</p>
         </template>
@@ -90,7 +90,6 @@ async function exportFrame() {
 
 <style scoped>
 .viewer {
-    --ink: #0a0a0a;
     margin: 20px 0 40px;
 }
 
@@ -98,9 +97,8 @@ iframe {
     display: block;
     width: 100%;
     aspect-ratio: 16 / 10;
-    border: 1px solid var(--ink);
-    border-radius: 18px;
-    background: #101418;
+    border: 0;
+    background: #0f1114;
 }
 
 .controls {
@@ -113,33 +111,34 @@ iframe {
 
 .scales {
     display: flex;
-    gap: 2px;
-    padding: 3px;
     border: 1px solid var(--ink);
-    border-radius: 999px;
 }
 
 .scales button {
-    padding: 4px 12px;
-    border-radius: 999px;
+    min-height: 40px;
+    padding: 0 14px;
+    font-family: var(--vp-font-family-mono);
     font-size: 14px;
     font-variant-numeric: tabular-nums;
+}
+
+.scales button + button {
+    border-left: 1px solid var(--rule);
 }
 
 .scales button[aria-checked="true"] {
     background: var(--ink);
     color: #fff;
-    font-weight: 600;
 }
 
 .go {
-    min-width: 150px;
-    padding: 7px 18px;
-    border-radius: 999px;
+    min-width: 160px;
+    min-height: 42px;
+    padding: 0 20px;
     background: var(--ink);
     color: #fff;
     font-size: 14px;
-    font-weight: 600;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
 }
 
@@ -149,14 +148,16 @@ iframe {
 }
 
 .download {
-    font-size: 14px;
-    font-weight: 600;
+    font-family: var(--vp-font-family-mono);
+    font-size: 13px;
     color: var(--ink);
+    text-underline-offset: 3px;
 }
 
 .error,
 .warning {
     font-size: 14px;
     color: #b42318;
+    font-family: var(--vp-font-family-mono);
 }
 </style>

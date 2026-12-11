@@ -147,9 +147,7 @@ onBeforeUnmount(() => observer?.disconnect());
     position: relative;
     aspect-ratio: 16 / 10;
     overflow: hidden;
-    border: 1px solid var(--ink);
-    border-radius: 18px;
-    background: #101418;
+    background: #0f1114;
     touch-action: none;
     user-select: none;
 }
@@ -176,7 +174,7 @@ canvas:active {
 }
 
 .line:focus-visible .knob {
-    outline: 2px solid var(--ink);
+    outline: 2px solid #e8430c;
     outline-offset: 2px;
 }
 
@@ -187,24 +185,21 @@ canvas:active {
     translate: -50% -50%;
     display: grid;
     place-items: center;
-    width: 34px;
-    height: 34px;
-    border-radius: 999px;
+    width: 32px;
+    height: 32px;
     background: #fff;
     color: var(--ink);
     font-size: 13px;
     font-weight: 700;
     letter-spacing: -1px;
-    box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
 }
 
 .label {
     position: absolute;
     top: 12px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.92);
-    color: var(--ink);
+    padding: 4px 8px;
+    background: #fff;
+    color: #111;
     font-family: var(--vp-font-family-mono);
     font-size: 12px;
     pointer-events: none;
