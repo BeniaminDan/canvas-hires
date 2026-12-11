@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+    <meta charset="utf-8" />
+    <title>Layers fixture</title>
+    <style>
+        body {
+            margin: 0;
+        }
+        canvas {
+            display: block;
+            width: 200px;
+            height: 100px;
+        }
+    </style>
+    <canvas></canvas>
+    <script type="module">
+        import { install } from "/src/index.js";
+
+        window.hires = install();
+        const canvas = document.querySelector("canvas");
+        const ctx = canvas.getContext("2d");
+        const still = new OffscreenCanvas(1, 1); // painted only on resize
+        window.ticks = 0;
+        setInterval(() => window.ticks++, 2);
+
+        function fit() {
+            canvas.width = still.width = 200;
+            canvas.height = still.height = 100;
+            const c = still.getContext("2d");
+            c.fillStyle = "#000";
+            c.fillRect(0, 0, 200, 100);
+            c.fillStyle = "#fff";
+            c.fillRect(100, 0, 0.25, 100); // a quarter-pixel line: grey on screen, white when enlarged
+        }
+
+        function frame() {
+            requestAnimationFrame(frame);
+            ctx.drawImage(still, 0, 0);
+        }
+
+        addEventListener("resize", fit);
+        fit();
+        requestAnimationFrame(frame);
+    </script>
+</html>
