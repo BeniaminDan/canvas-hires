@@ -42,6 +42,10 @@ export function install(win = globalThis.window) {
     const context2d = patchContext2d(win);
     const contextWebgl = patchContextWebgl(win);
     const size = patchCanvasSize(win, (canvas, state) => {
+        if (state.layer) {
+            state.tileWidth = state.width * state.scale;
+            state.tileHeight = state.height * state.scale;
+        }
         size.setRealSize(canvas, state.tileWidth, state.tileHeight);
         const found = contexts.get(canvas);
         if (found?.kind === "2d") found.context.resetTransform();

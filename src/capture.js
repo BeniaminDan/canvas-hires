@@ -1,10 +1,12 @@
 /**
- * One frame, captured at any size: the canvas is drawn again tile by tile at
- * the same frozen instant, and each band of rows is handed to a sink.
+ * One frame, captured at any size: time stands still, the canvas is drawn
+ * again tile by tile, and each band of rows is handed to a sink.
  */
 
 import { capturing } from "./canvas-size.js";
+import { cover } from "./cover.js";
 import { downsample } from "./downsample.js";
+import { createLayers } from "./layers.js";
 import { pngSink } from "./sinks/png.js";
 
 /**
@@ -40,6 +42,17 @@ import { pngSink } from "./sinks/png.js";
 const BAND_BYTES = 64 << 20;
 const NO_REDRAW = "The app didn't redraw, so the picture is the screen image enlarged.";
 
+/** Sizes of the full picture, its tiles and the output. */
+export function planTiles({ width, height, scale, supersample, tileSize }) {
+    const factor = scale * supersample;
+    const fullWidth = width * factor;
+    const fullHeight = height * factor;
+    const tileWidth = Math.min(tileSize, fullWidth);
+    let tileHeight = Math.min(tileSize, fullHeight, Math.floor(BAND_BYTES / (fullWidth * 4)));
+    tileHeight = Math.max(supersample, tileHeight - (tileHeight % supersample));
+    return { factor, fullWidth, fullHeight, tileWidth, tileHeight, outWidth: width * scale, outHeight: height * scale };
+}
+
 export function createCapture({ win, clock, size, context2d, contextWebgl }) {
     let busy = false;
 
@@ -58,124 +71,142 @@ export function createCapture({ win, clock, size, context2d, contextWebgl }) {
         const scale = Math.max(1, Math.floor(options.scale ?? 4));
         const supersample = Math.max(1, Math.floor(options.supersample ?? 2));
         const sink = options.sink ?? pngSink();
-        const factor = scale * supersample;
         const [width, height] = size.realSize(canvas);
-        const fullWidth = width * factor;
-        const fullHeight = height * factor;
-
         let tileSize = Math.max(supersample, Math.floor(options.tileSize ?? 2048));
         if (webgl) tileSize = Math.min(tileSize, contextWebgl.largestTile(context));
-        const tileWidth = Math.min(tileSize, fullWidth);
-        let tileHeight = Math.min(tileSize, fullHeight, Math.floor(BAND_BYTES / (fullWidth * 4)));
-        tileHeight = Math.max(supersample, tileHeight - (tileHeight % supersample));
+        const plan = planTiles({ width, height, scale, supersample, tileSize });
 
+        const redraw = options.redraw ?? (() => clock.redraw());
         const wasPaused = clock.paused;
         clock.pause();
 
-        // Keep the canvas the same size on the page while its buffer is one tile.
-        const style = [canvas.style.width, canvas.style.height];
-        const computed = win.getComputedStyle(canvas);
-        canvas.style.width = computed.width;
-        canvas.style.height = computed.height;
-
+        // The picture as it is now: shown on the page meanwhile, and used where the app doesn't redraw.
         const screen = new OffscreenCanvas(width, height);
-        if (webgl) {
-            options.redraw ? options.redraw() : clock.redraw();
-            contextWebgl.begin(context);
-        }
+        if (webgl) redraw();
         screen.getContext("2d").drawImage(canvas, 0, 0);
-        const appState = webgl ? null : context2d.saveState(context);
 
+        const warnings = new Set();
         const state = {
-            scale: factor,
+            scale: plan.factor,
             width,
             height,
             x: 0,
             y: 0,
-            tileWidth,
-            tileHeight,
+            tileWidth: plan.tileWidth,
+            tileHeight: plan.tileHeight,
             draws: 0,
-            warnings: new Set(),
+            sources: new Set(),
+            warnings,
         };
-        capturing.set(canvas, state);
-        size.setRealSize(canvas, tileWidth, tileHeight);
-        if (webgl) contextWebgl.refresh(context);
-        else context2d.restoreState(context, appState);
+        const appState = webgl ? null : context2d.saveState(context);
+        const layers = webgl ? null : createLayers({ size, context2d, scale: plan.factor, warnings });
+        let uncover = () => {};
 
-        const scratch = new OffscreenCanvas(tileWidth, tileHeight).getContext("2d", { willReadFrequently: true });
-        const band = new Uint8ClampedArray(fullWidth * tileHeight * 4);
-        const out =
-            supersample > 1 ? new Uint8ClampedArray((fullWidth / supersample) * (tileHeight / supersample) * 4) : band;
-        const tiles = Math.ceil(fullWidth / tileWidth) * Math.ceil(fullHeight / tileHeight);
-        let done = 0;
+        const moveTo = (x, y) => {
+            state.x = x;
+            state.y = y;
+            if (webgl) return contextWebgl.refresh(context);
+            context2d.moveTo(context, state, x, y);
+            context2d.clear(context, plan.tileWidth, plan.tileHeight);
+        };
 
-        const drawTile = () => {
-            state.draws = 0;
-            if (options.redraw) return options.redraw();
-            clock.redraw();
-            if (state.draws) return;
+        const drawFrame = () => {
+            for (const s of [state, ...(layers?.states() ?? [])]) s.draws = 0;
+            redraw();
+            if (state.draws || options.redraw) return;
             // Many apps only draw when the window changes size.
             win.dispatchEvent(new Event("resize"));
-            if (!state.draws) clock.redraw();
+            if (!state.draws) redraw();
         };
 
         try {
-            await sink.start({ width: width * scale, height: height * scale });
-            for (let y = 0; y < fullHeight; y += tileHeight) {
-                const rows = Math.min(tileHeight, fullHeight - y);
-                for (let x = 0; x < fullWidth; x += tileWidth) {
-                    options.signal?.throwIfAborted();
-                    const columns = Math.min(tileWidth, fullWidth - x);
-                    if (webgl) {
-                        state.x = x;
-                        state.y = y;
-                        contextWebgl.refresh(context);
-                    } else {
-                        context2d.moveTo(context, state, x, y);
-                        context2d.clear(context, state);
-                    }
-                    drawTile();
+            uncover = await cover(canvas, screen);
+            if (webgl) contextWebgl.begin(context);
+            capturing.set(canvas, state);
+            size.setRealSize(canvas, plan.tileWidth, plan.tileHeight);
+            if (webgl) contextWebgl.refresh(context);
+            else context2d.restoreState(context, appState);
 
-                    scratch.clearRect(0, 0, tileWidth, tileHeight);
-                    if (state.draws) {
-                        scratch.drawImage(canvas, 0, 0);
-                    } else {
-                        state.warnings.add(NO_REDRAW);
-                        scratch.imageSmoothingQuality = "high";
-                        scratch.drawImage(screen, -x, -y, fullWidth, fullHeight);
-                    }
-                    const pixels = scratch.getImageData(0, 0, columns, rows).data;
-                    for (let row = 0; row < rows; row++) {
-                        band.set(
-                            pixels.subarray(row * columns * 4, (row + 1) * columns * 4),
-                            (row * fullWidth + x) * 4,
-                        );
-                    }
+            if (layers) findLayers({ win, state, layers, moveTo, drawFrame });
 
-                    options.onProgress?.(++done / tiles);
-                    await new Promise((resolve) => setTimeout(resolve));
-                }
-                if (supersample > 1) downsample(band, fullWidth, rows, supersample, out);
-                await sink.write(out, rows / supersample);
-            }
+            await sink.start({ width: plan.outWidth, height: plan.outHeight });
+            await drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, screen, sink, options, clock });
+
             if (state.width !== width || state.height !== height) {
-                state.warnings.add("The app resized the canvas during the capture.");
+                warnings.add("The app resized the canvas during the capture.");
             }
             const result = await sink.finish();
-            return { ...result, width: width * scale, height: height * scale, warnings: [...state.warnings] };
+            return { ...result, width: plan.outWidth, height: plan.outHeight, warnings: [...warnings] };
         } finally {
             capturing.delete(canvas);
+            layers?.restore();
             size.setRealSize(canvas, state.width, state.height);
             if (webgl) {
                 contextWebgl.refresh(context);
-                options.redraw ? options.redraw() : clock.redraw();
+                redraw();
             } else {
-                context.drawImage(screen, 0, 0);
+                context2d.paint(context, screen, state.width, state.height);
                 context2d.restoreState(context, appState);
             }
-            [canvas.style.width, canvas.style.height] = style;
+            uncover();
             if (!wasPaused) clock.resume();
             busy = false;
         }
     };
+}
+
+/**
+ * Draws once to find the layers and enlarges them, then again for layers
+ * inside layers. Layers the app painted once and never redraws get a resize
+ * event, which is when most apps paint them again.
+ */
+function findLayers({ win, state, layers, moveTo, drawFrame }) {
+    let resized = false;
+    for (let round = 0; round < 4; round++) {
+        moveTo(0, 0);
+        drawFrame();
+        const before = layers.states().length;
+        for (const s of [state, ...layers.states()]) s.sources.forEach(layers.adopt);
+        if (layers.states().length > before) continue;
+        if (resized || layers.states().every((layer) => layer.draws)) return;
+        win.dispatchEvent(new Event("resize"));
+        resized = true;
+    }
+}
+
+async function drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, screen, sink, options, clock }) {
+    const { fullWidth, fullHeight, tileWidth, tileHeight } = plan;
+    const scratch = new OffscreenCanvas(tileWidth, tileHeight).getContext("2d", { willReadFrequently: true });
+    const band = new Uint8ClampedArray(fullWidth * tileHeight * 4);
+    const out = supersample > 1 ? new Uint8ClampedArray(plan.outWidth * (tileHeight / supersample) * 4) : band;
+    const tiles = Math.ceil(fullWidth / tileWidth) * Math.ceil(fullHeight / tileHeight);
+    let done = 0;
+
+    for (let y = 0; y < fullHeight; y += tileHeight) {
+        const rows = Math.min(tileHeight, fullHeight - y);
+        for (let x = 0; x < fullWidth; x += tileWidth) {
+            options.signal?.throwIfAborted();
+            const columns = Math.min(tileWidth, fullWidth - x);
+            moveTo(x, y);
+            drawFrame();
+
+            scratch.clearRect(0, 0, tileWidth, tileHeight);
+            if (state.draws) {
+                scratch.drawImage(canvas, 0, 0);
+            } else {
+                state.warnings.add(NO_REDRAW);
+                scratch.imageSmoothingQuality = "high";
+                scratch.drawImage(screen, -x, -y, fullWidth, fullHeight);
+            }
+            const pixels = scratch.getImageData(0, 0, columns, rows).data;
+            for (let row = 0; row < rows; row++) {
+                band.set(pixels.subarray(row * columns * 4, (row + 1) * columns * 4), (row * fullWidth + x) * 4);
+            }
+
+            options.onProgress?.(++done / tiles);
+            await clock.sleep();
+        }
+        if (supersample > 1) downsample(band, fullWidth, rows, supersample, out);
+        await sink.write(out, rows / supersample);
+    }
 }
