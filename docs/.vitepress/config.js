@@ -7,7 +7,11 @@ export default defineConfig({
     base: "/canvas-hires/",
     cleanUrls: true,
     lastUpdated: true,
-    head: [["link", { rel: "icon", href: "/canvas-hires/favicon.svg" }]],
+    head: [
+        ["link", { rel: "icon", href: "/canvas-hires/favicon.svg" }],
+        ["meta", { property: "og:image", content: "https://beniamindan.github.io/canvas-hires/card.png" }],
+        ["meta", { name: "twitter:card", content: "summary_large_image" }],
+    ],
     vite: { plugins: [llms()] },
     themeConfig: {
         logo: "/favicon.svg",
