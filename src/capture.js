@@ -146,7 +146,8 @@ export function createCapture({ win, clock, size, context2d, contextWebgl }) {
             if (layers?.states().some((layer) => !layer.draws)) warnings.add(STILL_LAYER);
 
             await sink.start({ width: plan.outWidth, height: plan.outHeight });
-            await drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, screen, sink, options, clock });
+            const lost = () => webgl && context.isContextLost();
+            await drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, screen, sink, options, clock, lost });
 
             if (state.width !== width || state.height !== height) {
                 warnings.add("The app resized the canvas during the capture.");
@@ -188,7 +189,7 @@ function findLayers({ win, state, layers, moveTo, drawFrame }) {
     }
 }
 
-async function drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, screen, sink, options, clock }) {
+async function drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, screen, sink, options, clock, lost }) {
     const { fullWidth, fullHeight, tileWidth, tileHeight } = plan;
     const scratch = new OffscreenCanvas(tileWidth, tileHeight).getContext("2d", { willReadFrequently: true });
     const band = new Uint8ClampedArray(fullWidth * tileHeight * 4);
@@ -203,6 +204,7 @@ async function drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, 
             const columns = Math.min(tileWidth, fullWidth - x);
             moveTo(x, y);
             drawFrame();
+            if (lost()) throw new Error("The WebGL context was lost during the capture.");
 
             scratch.clearRect(0, 0, tileWidth, tileHeight);
             if (state.draws) {
