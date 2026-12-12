@@ -64,20 +64,29 @@ export function createCapture({ win, clock, size, context2d, contextWebgl }) {
         const found = size.contextOf(canvas);
         if (!found) throw new Error("This canvas has no 2D or WebGL context to capture.");
         if (busy) throw new Error("Another capture is still running.");
-        busy = true;
+        const [width, height] = size.realSize(canvas);
+        if (!width || !height) throw new Error("The canvas has no pixels to capture.");
 
-        const { kind, context } = found;
+        busy = true;
+        const wasPaused = clock.paused;
+        try {
+            return await captureFrame(canvas, found, width, height, options);
+        } finally {
+            if (!wasPaused) clock.resume();
+            busy = false;
+        }
+    };
+
+    async function captureFrame(canvas, { kind, context }, width, height, options) {
         const webgl = kind !== "2d";
         const scale = Math.max(1, Math.floor(options.scale ?? 4));
         const supersample = Math.max(1, Math.floor(options.supersample ?? 2));
         const sink = options.sink ?? pngSink();
-        const [width, height] = size.realSize(canvas);
         let tileSize = Math.max(supersample, Math.floor(options.tileSize ?? 2048));
         if (webgl) tileSize = Math.min(tileSize, contextWebgl.largestTile(context));
         const plan = planTiles({ width, height, scale, supersample, tileSize });
 
         const redraw = options.redraw ?? (() => clock.redraw());
-        const wasPaused = clock.paused;
         clock.pause();
 
         // The picture as it is now: shown on the page meanwhile, and used where the app doesn't redraw.
@@ -149,10 +158,8 @@ export function createCapture({ win, clock, size, context2d, contextWebgl }) {
                 context2d.restoreState(context, appState);
             }
             uncover();
-            if (!wasPaused) clock.resume();
-            busy = false;
         }
-    };
+    }
 }
 
 /**
