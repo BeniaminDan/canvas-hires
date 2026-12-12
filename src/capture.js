@@ -147,7 +147,19 @@ export function createCapture({ win, clock, size, context2d, contextWebgl }) {
 
             await sink.start({ width: plan.outWidth, height: plan.outHeight });
             const lost = () => webgl && context.isContextLost();
-            await drawTiles({ canvas, plan, supersample, state, moveTo, drawFrame, screen, sink, options, clock, lost });
+            await drawTiles({
+                canvas,
+                plan,
+                supersample,
+                state,
+                moveTo,
+                drawFrame,
+                screen,
+                sink,
+                options,
+                clock,
+                lost,
+            });
 
             if (state.width !== width || state.height !== height) {
                 warnings.add("The app resized the canvas during the capture.");
