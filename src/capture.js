@@ -40,6 +40,11 @@ import { pngSink } from "./sinks/png.js";
  */
 
 const BAND_BYTES = 64 << 20;
+
+const whole = (value, fallback) => {
+    const n = Math.floor(Number(value ?? fallback));
+    return Number.isFinite(n) ? Math.max(1, n) : fallback;
+};
 const NO_REDRAW = "The app didn't redraw, so the picture is the screen image enlarged.";
 
 /** Sizes of the full picture, its tiles and the output. */
@@ -79,10 +84,10 @@ export function createCapture({ win, clock, size, context2d, contextWebgl }) {
 
     async function captureFrame(canvas, { kind, context }, width, height, options) {
         const webgl = kind !== "2d";
-        const scale = Math.max(1, Math.floor(options.scale ?? 4));
-        const supersample = Math.max(1, Math.floor(options.supersample ?? 2));
+        const scale = whole(options.scale, 4);
+        const supersample = whole(options.supersample, 2);
         const sink = options.sink ?? pngSink();
-        let tileSize = Math.max(supersample, Math.floor(options.tileSize ?? 2048));
+        let tileSize = Math.max(supersample, whole(options.tileSize, 2048));
         if (webgl) tileSize = Math.min(tileSize, contextWebgl.largestTile(context));
         const plan = planTiles({ width, height, scale, supersample, tileSize });
 
