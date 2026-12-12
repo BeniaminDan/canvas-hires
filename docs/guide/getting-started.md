@@ -6,6 +6,13 @@
 npm install canvas-hires
 ```
 
+Or straight from GitHub, the latest release or a tagged one:
+
+```sh
+npm install github:BeniaminDan/canvas-hires#semver:^0.1
+npm install github:BeniaminDan/canvas-hires#v0.1.1
+```
+
 It's plain JavaScript modules with no dependencies, so you can also copy `src/` into your project and import it from there.
 
 ## Install before the app draws

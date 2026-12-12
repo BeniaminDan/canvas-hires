@@ -24,6 +24,13 @@ A screenshot of a canvas has the canvas's pixels and no more. canvas-hires draws
 npm install canvas-hires
 ```
 
+Or straight from GitHub, the latest release or a tagged one:
+
+```sh
+npm install github:BeniaminDan/canvas-hires#semver:^0.1
+npm install github:BeniaminDan/canvas-hires#v0.1.1
+```
+
 ## Use
 
 Install it before your app creates its canvas, then capture whenever you like:
@@ -79,6 +86,10 @@ npm test               # unit tests
 npm run test:browser   # examples in headless Chromium
 npm run docs:dev       # documentation site
 ```
+
+## Release
+
+Bump `version` in `package.json`, merge, then publish a GitHub release tagged `v` plus that version. The publish workflow puts it on npm.
 
 ## License
 
